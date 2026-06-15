@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>유니포스트 PC 자산관리</title>
+<style>
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --border: #e5e3de;
+    --border2: #ccc9c2;
+    --text: #1a1a18;
+    --text2: #6b6962;
+    --text3: #9b9890;
+    --accent: #2563eb;
+    --accent-bg: #eff4ff;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --warn: #d97706;
+    --warn-bg: #fffbeb;
+    --success: #16a34a;
+    --success-bg: #f0fdf4;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .logo { padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
+  .logo h1 { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; }
+  .logo p { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .nav { padding: 12px 10px; flex: 1; overflow-y: auto; }
+  .nav-section { font-size: 10px; color: var(--text3); font-weight: 600; letter-spacing: .5px; padding: 8px 10px 4px; text-transform: uppercase; }
+  .nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer; color: var(--text2); font-size: 13px; transition: all .15s; margin-bottom: 2px; }
+  .nav-item:hover { background: var(--bg); color: var(--text); }
+  .nav-item.active { background: var(--accent-bg); color: var(--accent); font-weight: 500; }
+  .nav-item.active.purple { background: var(--purple-bg); color: var(--purple); }
+  .nav-item .icon { font-size: 15px; width: 18px; text-align: center; }
+  .nav-badge { margin-left: auto; background: var(--danger); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 20px; font-weight: 600; }
+  .nav-badge.warn { background: var(--warn); }
+  .nav-divider { height: 1px; background: var(--border); margin: 8px 10px; }
+  .editor-info { padding: 12px 14px; border-top: 1px solid var(--border); }
+  .editor-info label { font-size: 11px; color: var(--text3); display: block; margin-bottom: 4px; }
+  .editor-info input { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px 8px; font-size: 12px; background: var(--bg); color: var(--text); outline: none; }
+  .editor-info input:focus { border-color: var(--accent); }
+  .topbar { padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap; }
+  .topbar h2 { font-size: 15px; font-weight: 600; flex: 1; min-width: 100px; }
+  .search-wrap { display: flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 10px; }
+  .search-wrap input { border: none; background: transparent; outline: none; font-size: 13px; padding: 6px 0; width: 180px; color: var(--text); }
+  .btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); transition: all .15s; white-space: nowrap; }
+  .btn:hover { background: var(--bg); }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+  .btn.purple { background: var(--purple); color: #fff; border-color: var(--purple); }
+  .btn.purple:hover:not(:disabled) { background: #6d28d9; }
+  .stats { display: flex; gap: 10px; padding: 14px 20px; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .stat { background: var(--bg); border-radius: var(--radius-sm); padding: 10px 14px; min-width: 90px; }
+  .stat .lbl { font-size: 11px; color: var(--text3); margin-bottom: 3px; }
+  .stat .val { font-size: 20px; font-weight: 600; color: var(--text); }
+  .stat.danger .val { color: var(--danger); }
+  .stat.warn .val { color: var(--warn); }
+  .stat.ok .val { color: var(--success); }
+  .stat.purple .val { color: var(--purple); }
+  .filters { padding: 10px 20px; display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+  .filters select { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px 8px; font-size: 12px; background: var(--surface); color: var(--text); outline: none; cursor: pointer; }
+  .table-wrap { flex: 1; overflow: auto; padding: 0 20px 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { position: sticky; top: 0; background: var(--surface); border-bottom: 1px solid var(--border2); padding: 8px 10px; text-align: left; font-weight: 500; color: var(--text2); font-size: 12px; white-space: nowrap; z-index: 1; }
+  tbody td { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  tbody td.td-note { max-width: 320px; white-space: normal; word-break: break-all; line-height: 1.4; }
+  tbody tr:hover td { background: #faf9f7; }
+  tbody tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+  .b-out { background: var(--accent-bg); color: var(--accent); }
+  .b-keep { background: var(--bg); color: var(--text2); border: 1px solid var(--border); }
+  .b-use { background: var(--success-bg); color: var(--success); }
+  .b-rent { background: var(--warn-bg); color: var(--warn); }
+  .b-personal { background: #f3f4f6; color: #374151; }
+  .b-buy { background: var(--purple-bg); color: var(--purple); }
+  .action-badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 20px; font-weight: 500; margin-right: 2px; white-space: nowrap; }
+  .a-buy { background: var(--danger-bg); color: var(--danger); }
+  .a-dispose { background: var(--warn-bg); color: var(--warn); }
+  .a-fix { background: #f3f4f6; color: #374151; }
+  .row-actions { display: flex; gap: 4px; }
+  .row-btn { border: 1px solid var(--border); background: var(--surface); border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; color: var(--text2); white-space: nowrap; }
+  .row-btn:hover { background: var(--bg); }
+  .row-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .row-btn.del { color: var(--danger); border-color: #fecaca; }
+  .row-btn.del:hover { background: var(--danger-bg); }
+  .empty { text-align: center; padding: 40px; color: var(--text3); }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .modal { background: var(--surface); border-radius: var(--radius); width: 640px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.15); }
+  .modal-header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 15px; font-weight: 600; }
+  .modal-close { border: none; background: none; font-size: 20px; cursor: pointer; color: var(--text3); line-height: 1; padding: 2px; }
+  .modal-body { padding: 20px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group.full { grid-column: 1/-1; }
+  .form-group label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .form-group input, .form-group select, .form-group textarea { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px; font-size: 13px; background: var(--bg); color: var(--text); outline: none; font-family: inherit; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); background: #fff; }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+  .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  .history-wrap { padding: 0 20px 20px; }
+  .history-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .history-item:last-child { border-bottom: none; }
+  .hist-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 5px; flex-shrink: 0; }
+  .hist-dot.add { background: var(--success); }
+  .hist-dot.del { background: var(--danger); }
+  .hist-dot.buy { background: var(--purple); }
+  .hist-time { font-size: 11px; color: var(--text3); white-space: nowrap; min-width: 130px; }
+  .hist-content { flex: 1; }
+  .hist-who { font-size: 12px; font-weight: 500; color: var(--text); }
+  .hist-detail { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .hist-no { font-size: 11px; color: var(--accent); margin-top: 1px; }
+  .loading { text-align: center; padding: 40px; color: var(--text3); }
+  .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .6s linear infinite; margin-bottom: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: #fff; padding: 10px 16px; border-radius: var(--radius-sm); font-size: 13px; z-index: 200; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">
+      <h1>🖥 PC 자산관리</h1>
+      <p>주식회사 유니포스트</p>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">자산 현황</div>
+      <div class="nav-item active" onclick="showTab('list')" id="nav-list"><span class="icon">📋</span> 전체 자산</div>
+      <div class="nav-item" onclick="showTab('out')" id="nav-out"><span class="icon">🚀</span> 외부반출</div>
+      <div class="nav-item" onclick="showTab('keep')" id="nav-keep"><span class="icon">📦</span> 보관중</div>
+      <div class="nav-item" onclick="showTab('use')" id="nav-use"><span class="icon">💻</span> 사용중</div>
+      <div class="nav-item" onclick="showTab('alert')" id="nav-alert"><span class="icon">🔔</span> 조치필요 <span class="nav-badge" id="alert-badge">0</span></div>
+      <div class="nav-divider"></div>
+      <div class="nav-section">구매 이력</div>
+      <div class="nav-item" onclick="showTab('buyhistory')" id="nav-buyhistory"><span class="icon">🛒</span> PC 구매이력</div>
+      <div class="nav-divider"></div>
+      <div class="nav-item" onclick="showTab('history')" id="nav-history"><span class="icon">📝</span> 수정이력</div>
+    </nav>
+    <div class="editor-info">
+      <label>내 이름 (수정이력에 기록)</label>
+      <input type="text" id="editorName" placeholder="예: 이지애">
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h2 id="pageTitle">전체 자산</h2>
+      <div class="search-wrap">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="이름, 부서, 관리번호 검색..." oninput="renderTable()">
+      </div>
+      <button class="btn" onclick="loadData()">↻ 새로고침</button>
+      <button class="btn primary" id="addBtn" onclick="openAddModal()">+ 자산 추가</button>
+      <button class="btn" onclick="exportCSV()">↓ CSV</button>
+    </div>
+    <div class="stats" id="statsBar"></div>
+    <div class="filters" id="filterBar">
+      <select id="fDept" onchange="renderTable()"><option value="">전체 부서</option></select>
+      <select id="fType" onchange="renderTable()"><option value="">전체 종류</option></select>
+      <select id="fMaker" onchange="renderTable()"><option value="">전체 제조사</option></select>
+      <select id="fYear" onchange="renderTable()" style="display:none"><option value="">전체 연도</option></select>
+    </div>
+    <div class="table-wrap" id="contentArea">
+      <div class="loading"><div class="spinner"></div><br>데이터 불러오는 중...</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">자산 추가</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body"><div class="form-grid" id="formGrid"></div></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">취소</button>
+      <button class="btn primary" id="saveBtn" onclick="saveModal()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbxMWumSOY_KqrJUzLpuqypE3sSNklU9FSY0seDQcYBPRxT9S3sIBtP4IqltTXOmcBFm/exec';
+
+const ASSET_HEADERS = ['구분','부서','비고','이름','종류','관리번호','모델명','제조사','모니터 포함','금액','VAT 포함','시리얼 넘버(S/N)','작동여부','Windows 버전','Windows 인증키','대여/반출 사유','대여/반출 시작일','대여/반출 종료일','로그인비번','충전기','마우스','구입일자','구입처','참고사항','이전 사용 내역'];
+const BUY_HEADERS = ['연도','상태','부서','이름','종류','기존 관리번호','모델명','제조사','금액','구입일자','구입처','비고'];
+
+let allData = [];
+let buyData = [];
+let currentTab = 'list';
+let editingRow = null;
+let isBuyMode = false;
+
+function getEditor() { return document.getElementById('editorName').value.trim() || '익명'; }
+
+function formatDate(val) {
+  if (!val || val === "-") return val;
+  // 이미 YYYY-MM-DD 형식
+  if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.substring(0,10);
+  if (/^\d{4}\.\d{2}/.test(val)) return val;
+  // 엑셀 시리얼 숫자
+  const num = Number(val);
+  if (!isNaN(num) && num > 40000 && num < 60000) {
+    const d = new Date(Math.round((num - 25569) * 86400 * 1000));
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  // Date 문자열 (예: "Tue Apr 19 2022 16:00:00")
+  const d = new Date(val);
+  if (!isNaN(d.getTime())) {
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  return val;
+}
+
+function formatDataDates(data, dateKeys) {
+  return data.map(item => {
+    const newItem = {...item};
+    dateKeys.forEach(k => { if (newItem[k]) newItem[k] = formatDate(newItem[k]); });
+    return newItem;
+  });
+}
+
+function formatAmount(val) {
+  if (!val || val === "-") return val;
+  const num = parseInt(String(val).replace(/[^0-9]/g, ""));
+  if (isNaN(num) || num === 0) return val;
+  return num.toLocaleString("ko-KR");
+}
+
+function formatDataAmounts(data, amtKeys) {
+  return data.map(item => {
+    const newItem = {...item};
+    amtKeys.forEach(k => { if (newItem[k]) newItem[k] = formatAmount(newItem[k]); });
+    return newItem;
+  });
+}
+
+async function loadData() {
+  document.getElementById('contentArea').innerHTML = '<div class="loading"><div class="spinner"></div><br>데이터 불러오는 중...</div>';
+  try {
+    const res = await fetch(API + '?action=getAll');
+    const json = await res.json();
+    if (json.success) {
+      allData = formatDataAmounts(formatDataDates(json.data, ["구입일자","대여/반출 시작일","대여/반출 종료일"]), ["금액"]);
+      populateFilters();
+      updateBadges();
+      renderTable();
+    } else { showToast('❌ 로드 실패: ' + json.error); }
+  } catch(e) {
+    document.getElementById('contentArea').innerHTML = '<div class="empty">⚠️ 데이터를 불러올 수 없어요.<br><small>인터넷 연결 또는 Apps Script URL을 확인해주세요.</small></div>';
+  }
+}
+
+async function loadBuyData() {
+  document.getElementById('contentArea').innerHTML = '<div class="loading"><div class="spinner"></div><br>구매이력 불러오는 중...</div>';
+  try {
+    const res = await fetch(API + '?action=getBuyHistory');
+    const json = await res.json();
+    if (json.success) {
+      buyData = formatDataAmounts(formatDataDates(json.data, ["구입일자"]), ["금액"]);
+      populateBuyFilters();
+      renderBuyTable();
+    } else { showToast('❌ 로드 실패: ' + json.error); }
+  } catch(e) {
+    document.getElementById('contentArea').innerHTML = '<div class="empty">⚠️ 구매이력을 불러올 수 없어요.</div>';
+  }
+}
+
+function populateFilters() {
+  const setOpts = (id, key, data) => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    const vals = [...new Set(data.map(d => d[key]).filter(Boolean))].sort();
+    sel.innerHTML = '<option value="">전체 ' + key + '</option>' + vals.map(v => `<option value="${v}">${v}</option>`).join('');
+    if (cur) sel.value = cur;
+  };
+  setOpts('fDept','부서', allData);
+  setOpts('fType','종류', allData);
+  setOpts('fMaker','제조사', allData);
+  document.getElementById('fYear').style.display = 'none';
+}
+
+function populateBuyFilters() {
+  const setOpts = (id, key, data) => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    const vals = [...new Set(data.map(d => d[key]).filter(Boolean))].sort();
+    sel.innerHTML = '<option value="">전체 ' + key + '</option>' + vals.map(v => `<option value="${v}">${v}</option>`).join('');
+    if (cur) sel.value = cur;
+  };
+  setOpts('fDept','부서', buyData);
+  setOpts('fType','종류', buyData);
+  setOpts('fMaker','제조사', buyData);
+  const yearSel = document.getElementById('fYear');
+  yearSel.style.display = '';
+  const years = [...new Set(buyData.map(d => d['연도']).filter(Boolean))].sort();
+  yearSel.innerHTML = '<option value="">전체 연도</option>' + years.map(v => `<option value="${v}">${v}년</option>`).join('');
+}
+
+function getFlags(item) {
+  const flags = [];
+  const txt = [item['구분']||'', item['비고']||'', item['참고사항']||'', item['부서']||''].join(' ').toLowerCase();
+  if (txt.includes('폐기')) flags.push('폐기');
+  if (txt.includes('고장') || txt.includes('안켜짐') || txt.includes('부팅안됨') || txt.includes('충전') || txt.includes('배터리') || txt.includes('파손') || txt.includes('키안눌림')) flags.push('수리필요');
+  if (txt.includes('윈도우미설치') || txt.includes('os설치') || txt.includes('포맷') || txt.includes('초기 설정')) flags.push('조치필요');
+  return flags;
+}
+
+function updateBadges() {
+  document.getElementById('alert-badge').textContent = allData.filter(d => getFlags(d).some(f => ['수리필요','조치필요','폐기'].includes(f))).length;
+}
+
+function badgeStatus(g) {
+  const map = {'외부반출':'b-out','보관중':'b-keep','부서사용':'b-use','내부대여':'b-rent','개인 사용':'b-personal','개인사용':'b-personal','개인 구매':'b-buy'};
+  const cls = Object.keys(map).find(k => (g||'').includes(k)) || 'b-keep';
+  return `<span class="badge ${cls}">${g||'-'}</span>`;
+}
+
+function filterData() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const fD = document.getElementById('fDept').value;
+  const fT = document.getElementById('fType').value;
+  const fM = document.getElementById('fMaker').value;
+  return allData.filter(item => {
+    if (fD && item['부서'] !== fD) return false;
+    if (fT && item['종류'] !== fT) return false;
+    if (fM && item['제조사'] !== fM) return false;
+    if (q) {
+      const hay = [item['이름'],item['부서'],item['관리번호'],item['종류'],item['비고'],item['제조사']].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    const gub = (item['구분']||'').toLowerCase();
+    if (currentTab === 'out') return gub.includes('반출');
+    if (currentTab === 'keep') return gub === '보관중';
+    if (currentTab === 'use') return gub.includes('사용') || gub.includes('부서');
+    if (currentTab === 'alert') return getFlags(item).some(f => ['수리필요','조치필요','폐기'].includes(f));
+    return true;
+  });
+}
+
+function filterBuyData() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const fD = document.getElementById('fDept').value;
+  const fT = document.getElementById('fType').value;
+  const fM = document.getElementById('fMaker').value;
+  const fY = document.getElementById('fYear').value;
+  return buyData.filter(item => {
+    if (fD && item['부서'] !== fD) return false;
+    if (fT && item['종류'] !== fT) return false;
+    if (fM && item['제조사'] !== fM) return false;
+    if (fY && item['연도'] !== fY) return false;
+    if (q) {
+      const hay = [item['이름'],item['부서'],item['기존 관리번호'],item['종류'],item['제조사']].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderStats(filtered) {
+  const out = filtered.filter(d => (d['구분']||'').includes('반출')).length;
+  const keep = filtered.filter(d => d['구분']==='보관중').length;
+  const use = filtered.filter(d => (d['구분']||'').includes('사용')).length;
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat"><div class="lbl">표시 자산</div><div class="val">${filtered.length}</div></div>
+    <div class="stat ok"><div class="lbl">사용중</div><div class="val">${use}</div></div>
+    <div class="stat"><div class="lbl">외부반출</div><div class="val">${out}</div></div>
+    <div class="stat"><div class="lbl">보관중</div><div class="val">${keep}</div></div>`;
+}
+
+function renderBuyStats(filtered) {
+  const total = filtered.length;
+  const y25 = filtered.filter(d => d['연도']==='25').length;
+  const y26 = filtered.filter(d => d['연도']==='26').length;
+  const totalAmt = filtered.reduce((s, d) => s + (parseInt((d['금액']||'0').replace(/,/g,''))||0), 0);
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat"><div class="lbl">전체 건수</div><div class="val">${total}</div></div>
+    <div class="stat"><div class="lbl">25년</div><div class="val">${y25}</div></div>
+    <div class="stat purple"><div class="lbl">26년</div><div class="val">${y26}</div></div>
+    <div class="stat ok"><div class="lbl">총 금액</div><div class="val">${totalAmt ? (totalAmt/10000).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',')+'만' : '-'}</div></div>`;
+}
+
+function renderTable() {
+  if (currentTab === 'history') { loadHistory(); return; }
+  if (currentTab === 'buyhistory') { renderBuyTable(); return; }
+  const filtered = filterData();
+  renderStats(filtered);
+  const area = document.getElementById('contentArea');
+  if (!filtered.length) { area.innerHTML = '<div class="empty">검색 결과가 없어요 🙅</div>'; return; }
+  const cols = ['구분','부서','이름','관리번호','종류','제조사','구입일자','비고'];
+  area.innerHTML = `<table>
+    <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}<th>조치</th><th></th></tr></thead>
+    <tbody>${filtered.map(item => {
+      const flags = getFlags(item);
+      const actionBadges = flags.map(f => `<span class="action-badge ${f==='개인매입'?'a-buy':f==='폐기'?'a-dispose':'a-fix'}">${f}</span>`).join('');
+      return `<tr>
+        ${cols.map(c => c==='구분' ? `<td>${badgeStatus(item[c])}</td>` : c==='비고' ? `<td class="td-note" title="${item[c]||''}">​${item[c]||'-'}</td>` : `<td title="${item[c]||''}">​${(item[c]||'-').substring(0,25)}</td>`).join('')}
+        <td>${actionBadges||'-'}</td>
+        <td><div class="row-actions">
+          <button class="row-btn" onclick='openEditModal(${JSON.stringify(item)})'>수정</button>
+          <button class="row-btn del" onclick="deleteRow(${item._rowIndex},'${(item['관리번호']||'').replace(/'/g,"\\'")}',this)">삭제</button>
+        </div></td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+function renderBuyTable() {
+  const filtered = filterBuyData();
+  renderBuyStats(filtered);
+  const area = document.getElementById('contentArea');
+  if (!filtered.length) { area.innerHTML = '<div class="empty">데이터가 없어요 🙅</div>'; return; }
+  const cols = ['연도','상태','부서','이름','종류','기존 관리번호','제조사','금액','구입일자','구입처','비고'];
+  area.innerHTML = `<table>
+    <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}<th></th></tr></thead>
+    <tbody>${filtered.map(item => `<tr>
+      ${cols.map(c => c==='상태' ? `<td><span class="badge b-buy">${item[c]||'-'}</span></td>` : c==='비고' ? `<td class="td-note" title="${item[c]||''}">​${item[c]||'-'}</td>` : `<td title="${item[c]||''}">​${(item[c]||'-').substring(0,25)}</td>`).join('')}
+      <td><div class="row-actions">
+        <button class="row-btn" onclick='openEditBuyModal(${JSON.stringify(item)})'>수정</button>
+        <button class="row-btn del" onclick="deleteBuyRow(${item._rowIndex},'${(item['기존 관리번호']||'').replace(/'/g,"\\'")}',this)">삭제</button>
+      </div></td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+async function loadHistory() {
+  document.getElementById('contentArea').innerHTML = '<div class="loading"><div class="spinner"></div><br>이력 불러오는 중...</div>';
+  try {
+    const res = await fetch(API + '?action=getHistory');
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error);
+    const rows = json.data;
+    if (!rows.length) { document.getElementById('contentArea').innerHTML = '<div class="empty">아직 수정이력이 없어요</div>'; return; }
+    document.getElementById('contentArea').innerHTML = `<div class="history-wrap">${rows.map(r => {
+      const op = r[2]||'';
+      const dotCls = op.includes('추가')?'add':op.includes('삭제')?'del':op.includes('구매')?'buy':'';
+      return `<div class="history-item">
+        <div class="hist-dot ${dotCls}"></div>
+        <div class="hist-time">${r[0]||''}</div>
+        <div class="hist-content">
+          <div class="hist-who">${r[1]||'익명'} · <span style="color:var(--text3)">${op}</span></div>
+          ${r[3]?`<div class="hist-no">관리번호: ${r[3]}</div>`:''}
+          <div class="hist-detail">${r[4]||''}</div>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+  } catch(e) {
+    document.getElementById('contentArea').innerHTML = '<div class="empty">이력을 불러올 수 없어요</div>';
+  }
+}
+
+function showTab(tab) {
+  currentTab = tab;
+  isBuyMode = (tab === 'buyhistory');
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + tab);
+  if (navEl) { navEl.classList.add('active'); if (isBuyMode) navEl.classList.add('purple'); }
+  const titles = {list:'전체 자산',out:'외부반출',keep:'보관중',use:'사용중',alert:'조치 필요',buy:'개인매입 대상',buyhistory:'PC 구매이력',history:'수정이력'};
+  document.getElementById('pageTitle').textContent = titles[tab]||'전체 자산';
+  document.getElementById('filterBar').style.display = tab==='history'?'none':'flex';
+  document.getElementById('statsBar').style.display = tab==='history'?'none':'flex';
+  document.getElementById('fYear').style.display = tab==='buyhistory'?'':'none';
+  const addBtn = document.getElementById('addBtn');
+  addBtn.textContent = isBuyMode ? '+ 구매이력 추가' : '+ 자산 추가';
+  addBtn.className = isBuyMode ? 'btn purple' : 'btn primary';
+
+  if (tab === 'buyhistory') {
+    document.getElementById('fDept').value = '';
+    document.getElementById('fType').value = '';
+    document.getElementById('fMaker').value = '';
+    loadBuyData();
+  } else if (tab === 'history') {
+    loadHistory();
+  } else {
+    renderTable();
+  }
+}
+
+function openAddModal() {
+  editingRow = null;
+  const headers = isBuyMode ? BUY_HEADERS : ASSET_HEADERS;
+  document.getElementById('modalTitle').textContent = isBuyMode ? '구매이력 추가' : '자산 추가';
+  document.getElementById('saveBtn').className = isBuyMode ? 'btn purple' : 'btn primary';
+  document.getElementById('formGrid').innerHTML = buildForm(headers, {});
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function openEditModal(item) {
+  editingRow = item; isBuyMode = false;
+  document.getElementById('modalTitle').textContent = '자산 수정';
+  document.getElementById('saveBtn').className = 'btn primary';
+  document.getElementById('formGrid').innerHTML = buildForm(ASSET_HEADERS, item);
+  if (item['구분']) { const s = document.getElementById('f_구분'); if(s) s.value = item['구분']; }
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function openEditBuyModal(item) {
+  editingRow = item; isBuyMode = true;
+  document.getElementById('modalTitle').textContent = '구매이력 수정';
+  document.getElementById('saveBtn').className = 'btn purple';
+  document.getElementById('formGrid').innerHTML = buildForm(BUY_HEADERS, item);
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function buildForm(headers, data) {
+  const fullCols = ['비고','참고사항','이전 사용 내역'];
+  return headers.map(h => `
+    <div class="form-group ${fullCols.includes(h)?'full':''}">
+      <label>${h}</label>
+      ${h==='구분' ? `<select id="f_${h}"><option>개인 사용</option><option>부서사용</option><option>외부반출</option><option>보관중</option><option>내부대여</option></select>`
+      : h==='상태' ? `<select id="f_${h}"><option>개인 구매 완료</option></select>`
+      : fullCols.includes(h) ? `<textarea id="f_${h}" rows="2">${data[h]||''}</textarea>`
+      : `<input type="text" id="f_${h}" value="${(data[h]||'').replace(/"/g,'&quot;')}" placeholder="${h}">`}
+    </div>`).join('');
+}
+
+function closeModal() { document.getElementById('modal').style.display = 'none'; editingRow = null; }
+
+async function saveModal() {
+  const saveBtn = document.getElementById('saveBtn');
+  saveBtn.textContent = '저장 중...'; saveBtn.disabled = true;
+  const headers = isBuyMode ? BUY_HEADERS : ASSET_HEADERS;
+  const rowData = {};
+  headers.forEach(h => { const el = document.getElementById('f_'+h); if (el) rowData[h] = el.value; });
+  try {
+    if (editingRow) {
+      rowData._rowIndex = editingRow._rowIndex;
+      const action = isBuyMode ? 'updateBuy' : 'update';
+      await fetch(API, { method:'POST', body: JSON.stringify({ action, rowIndex: editingRow._rowIndex, rowData, editor: getEditor() }) });
+      showToast('✅ 수정 완료!');
+    } else {
+      const action = isBuyMode ? 'addBuy' : 'add';
+      await fetch(API, { method:'POST', body: JSON.stringify({ action, rowData, editor: getEditor() }) });
+      showToast('✅ 추가 완료!');
+    }
+    closeModal();
+    isBuyMode ? loadBuyData() : loadData();
+  } catch(e) {
+    showToast('❌ 저장 실패');
+    saveBtn.textContent = '저장'; saveBtn.disabled = false;
+  }
+}
+
+async function deleteRow(rowIndex, managNum, btn) {
+  if (!confirm(`관리번호 "${managNum}" 자산을 삭제할까요?`)) return;
+  btn.textContent = '삭제 중...'; btn.disabled = true;
+  try {
+    await fetch(API, { method:'POST', body: JSON.stringify({ action:'delete', rowIndex, editor: getEditor() }) });
+    showToast('🗑 삭제 완료'); await loadData();
+  } catch(e) { showToast('❌ 삭제 실패'); btn.textContent = '삭제'; btn.disabled = false; }
+}
+
+async function deleteBuyRow(rowIndex, managNum, btn) {
+  if (!confirm(`"${managNum}" 구매이력을 삭제할까요?`)) return;
+  btn.textContent = '삭제 중...'; btn.disabled = true;
+  try {
+    await fetch(API, { method:'POST', body: JSON.stringify({ action:'deleteBuy', rowIndex, editor: getEditor() }) });
+    showToast('🗑 삭제 완료'); await loadBuyData();
+  } catch(e) { showToast('❌ 삭제 실패'); btn.textContent = '삭제'; btn.disabled = false; }
+}
+
+function exportCSV() {
+  const isBuy = currentTab === 'buyhistory';
+  const filtered = isBuy ? filterBuyData() : filterData();
+  const cols = isBuy ? BUY_HEADERS : ASSET_HEADERS;
+  const bom = '\uFEFF';
+  const rows = [cols.join(','), ...filtered.map(item => cols.map(h => `"${(item[h]||'').replace(/"/g,'""')}"`).join(','))];
+  const blob = new Blob([bom + rows.join('\n')], { type:'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (isBuy ? 'PC구매이력_' : 'PC자산관리_') + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  showToast('📥 CSV 다운로드 완료');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+loadData();
+</script>
+</body>
+</html>
